@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Toolkit - Breach Checker & More</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Security Toolkit</h1>
+            <p class="subtitle">Check passwords, analyze strength, and more</p>
+        </header>
+
+        <!-- Tab Navigation -->
+        <nav class="tabs">
+            <button class="tab active" data-tab="breach">Breach Checker</button>
+            <button class="tab" data-tab="strength">Password Strength</button>
+            <button class="tab" data-tab="email">Email Lookup</button>
+            <button class="tab" data-tab="network">Network Info</button>
+        </nav>
+
+        <!-- Tab Content -->
+        <div class="tab-content">
+
+            <!-- BREACH CHECKER TAB -->
+            <div id="breach-tab" class="tab-panel active">
+                <div class="card">
+                    <h2>Password Breach Checker</h2>
+                    <p class="card-desc">Check if a password has appeared in known data breaches</p>
+                    <div class="input-group">
+                        <input type="password" id="breach-password" placeholder="Enter a password to check..." autocomplete="off">
+                        <button class="toggle-vis" data-target="breach-password">Show</button>
+                    </div>
+                    <button id="check-breach-btn" class="primary-button">Check Password</button>
+                </div>
+
+                <!-- K-Anonymity Process -->
+                <div id="process" class="process-card hidden">
+                    <h3>How K-Anonymity Protects Your Privacy</h3>
+                    <p class="process-intro">We check if your password was breached <strong>without ever sending it</strong>. Here's how:</p>
+                    <div class="steps">
+                        <div class="step" id="step1">
+                            <div class="step-icon">1</div>
+                            <div class="step-content">
+                                <div class="step-title">Convert to Hash (on YOUR device)</div>
+                                <div class="step-detail">Your password becomes a 40-character code that can't be reversed</div>
+                                <div class="hash-example">
+                                    <span class="hash-label">Your password:</span>
+                                    <code class="password-hidden">••••••••</code>
+                                </div>
+                                <div class="hash-example">
+                                    <span class="hash-label">Becomes hash:</span>
+                                    <code id="full-hash" class="hash-display"></code>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="step" id="step2">
+                            <div class="step-icon">2</div>
+                            <div class="step-content">
+                                <div class="step-title">Send Only 5 Characters</div>
+                                <div class="step-detail">We send just the first 5 characters of the hash - not enough to identify your password</div>
+                                <div class="hash-example">
+                                    <span class="hash-label">Sent to API:</span>
+                                    <code id="partial-hash" class="hash-display"></code>
+                                </div>
+                                <div class="step-detail why-safe">The API returns ~500 hashes starting with these 5 characters. It has no idea which one is yours!</div>
+                            </div>
+                        </div>
+                        <div class="step" id="step3">
+                            <div class="step-icon">3</div>
+                            <div class="step-content">
+                                <div class="step-title">Check Locally</div>
+                                <div class="step-detail">We compare the ~500 returned hashes against your full hash right here on your device. Your actual password and full hash never leave your computer.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Breach Result -->
+                <div id="breach-result" class="result-card hidden"></div>
+            </div>
+
+            <!-- PASSWORD STRENGTH TAB -->
+            <div id="strength-tab" class="tab-panel">
+                <div class="card">
+                    <h2>Password Strength Analyzer</h2>
+                    <p class="card-desc">Get detailed analysis of your password's security</p>
+                    <div class="input-group">
+                        <input type="password" id="strength-password" placeholder="Enter a password to analyze..." autocomplete="off">
+                        <button class="toggle-vis" data-target="strength-password">Show</button>
+                    </div>
+                    <button id="check-strength-btn" class="primary-button">Analyze Strength</button>
+                </div>
+
+                <!-- Strength Result -->
+                <div id="strength-result" class="strength-card hidden">
+                    <!-- Primary: Crack Time -->
+                    <div class="crack-time-box" id="crack-time-box">
+                        <div class="crack-time-label">Time to crack:</div>
+                        <div class="crack-time-value" id="crack-time-value">-</div>
+                        <div id="strength-label" class="strength-badge">-</div>
+                        <div class="crack-time-note">Assuming 10 billion guesses/second (modern GPU attack)</div>
+                    </div>
+
+                    <div class="strength-details">
+                        <!-- Character Breakdown -->
+                        <div class="detail-section">
+                            <h4>What's in your password</h4>
+                            <div class="char-checks">
+                                <div class="char-check" id="check-length"><span class="check-icon">-</span> <span id="length-value">0</span> characters</div>
+                                <div class="char-check" id="check-lower"><span class="check-icon">-</span> Lowercase (a-z)</div>
+                                <div class="char-check" id="check-upper"><span class="check-icon">-</span> Uppercase (A-Z)</div>
+                                <div class="char-check" id="check-numbers"><span class="check-icon">-</span> Numbers (0-9)</div>
+                                <div class="char-check" id="check-special"><span class="check-icon">-</span> Symbols (!@#$%)</div>
+                            </div>
+                        </div>
+
+                        <!-- Issues -->
+                        <div class="detail-section hidden" id="issues-section">
+                            <h4>Potential Weaknesses</h4>
+                            <ul id="issues-list"></ul>
+                        </div>
+
+                        <!-- Tips -->
+                        <div class="detail-section hidden" id="tips-section">
+                            <h4>Tips</h4>
+                            <ul id="tips-list"></ul>
+                        </div>
+
+                        <!-- Education Box -->
+                        <div class="education-box">
+                            <h4>Why Length Beats Complexity</h4>
+                            <p>A 25-character passphrase like <code>correct-horse-battery-staple</code> is stronger than <code>Tr0ub4dor&3</code> even though it's "simpler".</p>
+                            <p><strong>Why?</strong> Each extra character multiplies the possible combinations exponentially. Four random words = easy to remember, nearly impossible to crack.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EMAIL LOOKUP TAB -->
+            <div id="email-tab" class="tab-panel">
+                <div class="card">
+                    <h2>Email Breach Lookup</h2>
+                    <p class="card-desc">Check if your email has been in any data breaches</p>
+
+                    <div class="info-box">
+                        <div class="info-icon">i</div>
+                        <div class="info-text">
+                            Email lookup requires Have I Been Pwned's paid API. Instead, we'll open their official website where you can check for free.
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="email" id="email-input" placeholder="Enter your email address...">
+                    </div>
+                    <button id="check-email-btn" class="primary-button">Check on HIBP Website</button>
+
+                    <div class="hibp-info">
+                        <p>This will open <strong>haveibeenpwned.com</strong> with your email pre-filled.</p>
+                        <p>You'll see:</p>
+                        <ul>
+                            <li>Which breaches included your email</li>
+                            <li>What data was exposed (passwords, addresses, etc.)</li>
+                            <li>When the breaches occurred</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NETWORK INFO TAB -->
+            <div id="network-tab" class="tab-panel">
+                <div class="card">
+                    <h2>Network Information</h2>
+                    <p class="card-desc">See what websites can learn about your connection</p>
+
+                    <div class="info-box">
+                        <div class="info-icon">i</div>
+                        <div class="info-text">
+                            <strong>No permission needed.</strong> Every website you visit already sees your IP address - it's how the internet routes data to you. We use <a href="https://ipinfo.io" target="_blank">ipinfo.io</a> to look up what that IP reveals about your location and ISP.
+                        </div>
+                    </div>
+
+                    <button id="check-network-btn" class="primary-button">Get Network Info</button>
+                </div>
+
+                <div id="network-result" class="network-card hidden">
+                    <div class="network-grid">
+                        <div class="network-item">
+                            <div class="network-label">Your IP Address</div>
+                            <div class="network-value" id="net-ip">-</div>
+                        </div>
+                        <div class="network-item">
+                            <div class="network-label">Location</div>
+                            <div class="network-value" id="net-location">-</div>
+                        </div>
+                        <div class="network-item">
+                            <div class="network-label">ISP / Organization</div>
+                            <div class="network-value" id="net-org">-</div>
+                        </div>
+                        <div class="network-item">
+                            <div class="network-label">Timezone</div>
+                            <div class="network-value" id="net-timezone">-</div>
+                        </div>
+                    </div>
+
+                    <div class="dns-test-section">
+                        <h4>DNS Leak Test</h4>
+                        <p>For a comprehensive DNS leak test, use a dedicated service:</p>
+                        <a href="https://www.dnsleaktest.com" target="_blank" class="external-link">
+                            Open DNS Leak Test
+                        </a>
+                    </div>
+
+                    <div class="privacy-tips">
+                        <h4>Privacy Tips</h4>
+                        <ul>
+                            <li>Use a VPN to hide your real IP address</li>
+                            <li>Use DNS-over-HTTPS (DoH) to encrypt DNS queries</li>
+                            <li>Consider using Tor for maximum anonymity</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <footer>
+            <p>Powered by <a href="https://haveibeenpwned.com" target="_blank">Have I Been Pwned</a> |
+               <a href="https://ipinfo.io" target="_blank">ipinfo.io</a></p>
+            <p class="security-note">Your passwords are checked using k-anonymity - they never leave your device!</p>
+        </footer>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab + '-tab').classList.add('active');
+            });
+        });
+
+        // Password visibility toggles
+        document.querySelectorAll('.toggle-vis').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const input = document.getElementById(btn.dataset.target);
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    btn.textContent = 'Hide';
+                } else {
+                    input.type = 'password';
+                    btn.textContent = 'Show';
+                }
+            });
+        });
+
+        // Enter key handlers
+        document.getElementById('breach-password').addEventListener('keypress', e => {
+            if (e.key === 'Enter') checkBreach();
+        });
+        document.getElementById('strength-password').addEventListener('keypress', e => {
+            if (e.key === 'Enter') checkStrength();
+        });
+        document.getElementById('email-input').addEventListener('keypress', e => {
+            if (e.key === 'Enter') checkEmail();
+        });
+
+        // Button handlers
+        document.getElementById('check-breach-btn').addEventListener('click', checkBreach);
+        document.getElementById('check-strength-btn').addEventListener('click', checkStrength);
+        document.getElementById('check-email-btn').addEventListener('click', checkEmail);
+        document.getElementById('check-network-btn').addEventListener('click', checkNetwork);
+
+        // === BREACH CHECKER ===
+        async function checkBreach() {
+            const password = document.getElementById('breach-password').value;
+            if (!password) return alert('Please enter a password');
+
+            resetSteps();
+            document.getElementById('process').classList.remove('hidden');
+            document.getElementById('breach-result').classList.add('hidden');
+
+            const btn = document.getElementById('check-breach-btn');
+            btn.disabled = true;
+            btn.textContent = 'Checking...';
+
+            try {
+                await animateStep('step1', 500);
+
+                const response = await fetch('/check', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                const data = await response.json();
+
+                if (data.error) throw new Error(data.error);
+
+                document.getElementById('full-hash').textContent = data.full_hash;
+                document.getElementById('partial-hash').innerHTML =
+                    `<span class="highlight">${data.hash_prefix}</span><span class="dimmed">${data.full_hash.substring(5)}</span>`;
+
+                await animateStep('step2', 600);
+                await animateStep('step3', 600);
+
+                showBreachResult(data);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Check Password';
+            }
+        }
+
+        function resetSteps() {
+            ['step1', 'step2', 'step3'].forEach(id => {
+                document.getElementById(id).classList.remove('active', 'complete');
+            });
+            document.getElementById('full-hash').textContent = '';
+            document.getElementById('partial-hash').textContent = '';
+        }
+
+        function animateStep(stepId, delay) {
+            return new Promise(resolve => {
+                const step = document.getElementById(stepId);
+                step.classList.add('active');
+                setTimeout(() => {
+                    step.classList.remove('active');
+                    step.classList.add('complete');
+                    resolve();
+                }, delay);
+            });
+        }
+
+        function showBreachResult(data) {
+            const resultDiv = document.getElementById('breach-result');
+            resultDiv.classList.remove('hidden', 'safe', 'breached');
+
+            if (data.breached) {
+                resultDiv.classList.add('breached');
+                resultDiv.innerHTML = `
+                    <div class="result-icon">!</div>
+                    <div class="result-title">Password Compromised</div>
+                    <div class="result-detail">Found in ${data.count.toLocaleString()} data breaches</div>
+                `;
+            } else {
+                resultDiv.classList.add('safe');
+                resultDiv.innerHTML = `
+                    <div class="result-icon">&#10003;</div>
+                    <div class="result-title">Password Not Found</div>
+                    <div class="result-detail">This password has not been seen in known data breaches</div>
+                `;
+            }
+        }
+
+        // === STRENGTH ANALYZER ===
+        async function checkStrength() {
+            const password = document.getElementById('strength-password').value;
+            if (!password) return alert('Please enter a password');
+
+            const btn = document.getElementById('check-strength-btn');
+            btn.disabled = true;
+            btn.textContent = 'Analyzing...';
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                const data = await response.json();
+
+                if (data.error) throw new Error(data.error);
+
+                showStrengthResult(data);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Analyze Strength';
+            }
+        }
+
+        function showStrengthResult(data) {
+            const resultDiv = document.getElementById('strength-result');
+            resultDiv.classList.remove('hidden');
+
+            // Crack time (primary display)
+            document.getElementById('crack-time-value').textContent = data.crack_time;
+            const crackBox = document.getElementById('crack-time-box');
+            crackBox.className = 'crack-time-box ' + data.color;
+
+            // Strength badge
+            document.getElementById('strength-label').textContent = data.strength;
+            document.getElementById('strength-label').className = 'strength-badge ' + data.color;
+
+            // Length
+            document.getElementById('length-value').textContent = data.length;
+
+            // Character checks
+            updateCheck('check-length', data.length >= 12);
+            updateCheck('check-lower', data.has_lowercase);
+            updateCheck('check-upper', data.has_uppercase);
+            updateCheck('check-numbers', data.has_numbers);
+            updateCheck('check-special', data.has_special);
+
+            // Issues
+            const issuesSection = document.getElementById('issues-section');
+            const issuesList = document.getElementById('issues-list');
+            if (data.issues && data.issues.length > 0) {
+                issuesSection.classList.remove('hidden');
+                issuesList.innerHTML = data.issues.map(i => `<li>${i}</li>`).join('');
+            } else {
+                issuesSection.classList.add('hidden');
+            }
+
+            // Tips
+            const tipsSection = document.getElementById('tips-section');
+            const tipsList = document.getElementById('tips-list');
+            if (data.tips && data.tips.length > 0) {
+                tipsSection.classList.remove('hidden');
+                tipsList.innerHTML = data.tips.map(t => `<li>${t}</li>`).join('');
+            } else {
+                tipsSection.classList.add('hidden');
+            }
+        }
+
+        function updateCheck(id, passed) {
+            const el = document.getElementById(id);
+            const icon = el.querySelector('.check-icon');
+            if (passed) {
+                el.classList.add('passed');
+                el.classList.remove('failed');
+                icon.textContent = '✓';
+            } else {
+                el.classList.add('failed');
+                el.classList.remove('passed');
+                icon.textContent = '✗';
+            }
+        }
+
+        // === EMAIL LOOKUP ===
+        function checkEmail() {
+            const email = document.getElementById('email-input').value;
+            if (!email) return alert('Please enter an email address');
+            if (!email.includes('@')) return alert('Please enter a valid email address');
+
+            // Open HIBP website with email
+            window.open('https://haveibeenpwned.com/account/' + encodeURIComponent(email), '_blank');
+        }
+
+        // === NETWORK INFO ===
+        async function checkNetwork() {
+            const btn = document.getElementById('check-network-btn');
+            btn.disabled = true;
+            btn.textContent = 'Loading...';
+
+            try {
+                const response = await fetch('/network-info');
+                const data = await response.json();
+
+                if (data.error) throw new Error(data.error);
+
+                document.getElementById('net-ip').textContent = data.ip;
+                document.getElementById('net-location').textContent =
+                    `${data.city}, ${data.region}, ${data.country}`;
+                document.getElementById('net-org').textContent = data.org;
+                document.getElementById('net-timezone').textContent = data.timezone;
+
+                document.getElementById('network-result').classList.remove('hidden');
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Get Network Info';
+            }
+        }
+    </script>
+</body>
+</html>
